@@ -17,7 +17,7 @@ document.getElementById('time').value = DUSK;
 all('[data-extras]', (e) => (e.hidden = e.dataset.extras !== (CITY.extras || 'none')));
 // the picture behind the loading bar
 if (!CITY.cover) all('#load img, #load video', (e) => e.remove());
-else all('#load img', (e) => e.getAttribute('src') !== CITY.cover && (e.src = CITY.cover));
+else all('#load img', (e) => (e.getAttribute('src') || '').split('?')[0] !== CITY.cover && (e.src = CITY.cover));
 document.getElementById('sources').prepend(
   ...(CITY.credits || []).map((t) => {
     const l = document.createElement('li');

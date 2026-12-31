@@ -249,22 +249,101 @@ export function ui(C) {
     take: (how) => take(how),
     zoom: (k) => (bird.settings.zoom = Math.max(0.6, Math.min(2.6, bird.settings.zoom * k))),
   });
+  const pad = { x: 0, y: 0 };
+  const padEl = $('pad');
+  const held = new Map();
+  const paintPad = () => {
+    let x = 0,
+      y = 0;
+    for (const p of held.values()) {
+      x += p.x;
+      y += p.y;
+    }
+    const n = Math.hypot(x, y);
+    if (n > 1) {
+      x /= n;
+      y /= n;
+    }
+    pad.x = x;
+    pad.y = y;
+    padEl?.querySelectorAll('button').forEach((b) => {
+      const d = b.dataset.dir;
+      const on =
+        (d === 'up' && y > 0.35) || (d === 'down' && y < -0.35) || (d === 'left' && x < -0.35) || (d === 'right' && x > 0.35);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  };
+  const aim = (e) => {
+    const r = padEl.getBoundingClientRect();
+    let x = (e.clientX - (r.left + r.width / 2)) / (r.width * 0.36);
+    let y = (r.top + r.height / 2 - e.clientY) / (r.height * 0.36);
+    const n = Math.hypot(x, y);
+    if (n < 0.28) return { x: 0, y: 0 };
+    if (n > 1) {
+      x /= n;
+      y /= n;
+    }
+    return { x, y };
+  };
+  const DIR = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
+  if (padEl) {
+    const down = (e) => {
+      const b = e.target.closest?.('button');
+      if (!b || !DIR[b.dataset.dir]) return;
+      e.preventDefault();
+      try {
+        padEl.setPointerCapture?.(e.pointerId);
+      } catch {}
+      const [x, y] = DIR[b.dataset.dir];
+      held.set(e.pointerId, { x, y, x0: e.clientX, y0: e.clientY, slid: false });
+      paintPad();
+      stick.wake();
+      take('press');
+    };
+    const move = (e) => {
+      const p = held.get(e.pointerId);
+      if (!p) return;
+      e.preventDefault();
+      if (!p.slid && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 10) return;
+      p.slid = true;
+      Object.assign(p, aim(e));
+      paintPad();
+      stick.wake();
+    };
+    const up = (e) => {
+      if (!held.delete(e.pointerId)) return;
+      paintPad();
+    };
+    padEl.addEventListener('pointerdown', down);
+    padEl.addEventListener('pointermove', move);
+    padEl.addEventListener('pointerup', up);
+    padEl.addEventListener('pointercancel', up);
+    padEl.addEventListener('lostpointercapture', up);
+    padEl.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
   bird.input?.((dt, h) => {
     stick.read(dt, h);
-    if (!bird.walking?.()) return;
     const K = stick.keys,
       on = (...k) => (k.some((q) => K.has(q)) ? 1 : 0);
-    if (!stick.touch.size) {
-      h.x = on('d', 'arrowright') - on('a', 'arrowleft');
-      h.y = on('w', 'arrowup') - on('s', 'arrowdown');
+    if (bird.walking?.()) {
+      if (!stick.touch.size) {
+        h.x = on('d', 'arrowright') - on('a', 'arrowleft');
+        h.y = on('w', 'arrowup') - on('s', 'arrowdown');
+      }
+      h.flap = Math.max(on(' '), stick.pad.flap);
+      h.dive = Math.max(on('shift'), stick.pad.dive);
     }
-    h.flap = Math.max(on(' '), stick.pad.flap);
-    h.dive = Math.max(on('shift'), stick.pad.dive);
+    if (pad.x || pad.y) {
+      h.x = pad.x;
+      h.y = bird.walking?.() ? pad.y : pad.y * 0.85;
+      stick.wake();
+    }
   });
   let told = false,
     opening = false;
   const HOW = coarse
-    ? 'Drag to walk or steer. Fly / Walk switches modes. Jump on the street, Boost in the air.'
+    ? 'Arrows move Yuzu. Drag to look. Fly / Walk switches modes. Jump on the street, Boost in the air.'
     : 'WASD to move. Space jumps or boosts. F switches walk and fly. Esc goes back to the map.';
   const found = loadFound();
   const paintQuest = () => {
@@ -375,6 +454,8 @@ export function ui(C) {
     } else if (w === 'leave') {
       stick.live = opening = false;
       stick.pad.flap = stick.pad.dive = 0;
+      held.clear();
+      paintPad();
       body.remove('fly');
       body.remove('play');
       say(CITY.name, CITY.local, '');
@@ -670,7 +751,7 @@ export function ui(C) {
   const begin = () => {
     begun = true;
     seen = performance.now();
-    if (opening) hint(coarse ? 'Drag to walk. Fly button to take off.' : 'WASD to walk, F to fly, Esc for the map.', 4.5);
+    if (opening) hint(coarse ? 'Arrows to walk. Fly to take off.' : 'WASD to walk, F to fly, Esc for the map.', 4.5);
     else if (!bird.exploring?.())
       hint(
         coarse
