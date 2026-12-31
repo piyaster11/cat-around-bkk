@@ -37,7 +37,7 @@ async function boot() {
       load: 5200,
       photo: 1024,
       wide: 9000,
-      out: Math.min(devicePixelRatio || 1, 1.5),
+      out: Math.min(devicePixelRatio || 1, 2),
     });
   }
   if (P.has('lite')) Object.assign(E.Q, { near: 1100, mid: 2200, load: 1500, trees: 700, shadow: 1024, tier: 1 }); // quick test renders
@@ -209,8 +209,8 @@ async function boot() {
   const loadBar = $('#loadBar'),
     loadText = $('#loadText');
   // the ladder of settings, best first: sharpness goes before distance, and distance before the river's mirror
-  const max = Math.min(devicePixelRatio || 1, 1.5),
-    phone = !E.Q.mirror,
+  const phone = !E.Q.mirror,
+    max = Math.min(devicePixelRatio || 1, phone ? 2 : 1.5),
     { near, mid, trees, tier, out } = E.Q,
     rung = (scale, far = 1, o) => ({
       scale,
@@ -219,13 +219,14 @@ async function boot() {
       trees: trees * far,
       mirror: !phone,
       tier,
-      out,
+      out: phone ? Math.max(1, Math.min(devicePixelRatio || 1, 2)) : out,
       ...o,
     }),
-    ladder = [1.5, 1.25, 1].filter((k) => k <= Math.max(1, max) + 0.01).map((k) => rung(Math.min(k, max)));
+    steps = phone ? [2, 1.75, 1.5, 1.25, 1] : [1.5, 1.25, 1],
+    ladder = steps.filter((k) => k <= Math.max(1, max) + 0.01).map((k) => rung(Math.min(k, max)));
   ladder.push(
     ...(phone
-      ? [rung(0.85), rung(0.8, 0.8), rung(0.75, 0.65), rung(0.66, 0.5, { out: Math.min(out, 1.5) })]
+      ? [rung(0.85), rung(0.8, 0.8), rung(0.75, 0.65), rung(0.66, 0.5)]
       : [
           rung(0.85),
           rung(0.85, 0.85, { tier: 1 }),
@@ -240,8 +241,10 @@ async function boot() {
     Object.assign(E.Q, ladder[i]);
     if (E.Q.scale + E.Q.out / 100 !== was) size();
   };
-  const start = LIGHT ? ladder.length - (phone ? 2 : 1) : ladder.findIndex((r) => r.scale <= (WIN && !phone ? 0.85 : 1)),
+  const start = LIGHT ? ladder.length - (phone ? 2 : 1) : phone ? 0 : ladder.findIndex((r) => r.scale <= (WIN ? 0.85 : 1)),
     gov = new Governor({ rungs: ladder.length, start, apply: settle });
+  // phones start sharp and only step down if the picture stays under about 40 frames a second
+  if (phone) gov.goal = 1000 / 40;
   settle(start);
   window.B.gov = gov;
   document.addEventListener('visibilitychange', () => gov.pause(1500));

@@ -53,7 +53,86 @@ const cam = {
 };
 const v = new V3(),
   w = new V3(),
-  P = new V3();
+  P = new V3(),
+  ndc = new V3();
+const watching = (show) => show && abs(hand.lookY) < 0.14 && abs(hand.lookX) < 0.22;
+/** Keep Yuzu in the lower middle of the picture, with the bursts above her. */
+function frameShow(cat, show, walkMode) {
+  const c = E.camera;
+  v.copy(c.position).sub(cat);
+  const span = max(v.length(), 1);
+  v.multiplyScalar(1 / span);
+  const pulled = span * (walkMode ? 1.2 : 1.24);
+  const open = solid.free(cat.x, cat.y + 0.6, cat.z, v.x, v.y, v.z, pulled + 1.2, 0.4);
+  c.position.copy(cat).addScaledVector(v, min(pulled, max(span, open - 0.5)));
+  c.position.y = max(walkMode ? cat.y + 2.4 : 0.9, c.position.y - (walkMode ? 0.2 : 1.2));
+  // a little toward the show only while it is already ahead, so she stays in the middle
+  if (abs(wrap(show.yaw - cam.yaw)) < 0.85) {
+    w.x += (show.x - w.x) * show.k * 0.12;
+    w.z += (show.z - w.z) * show.k * 0.12;
+  }
+  w.y += (walkMode ? 2.4 : 4.2) * show.k;
+  c.fov += (c.aspect < 0.8 ? 10 : 8) * show.k;
+  c.updateProjectionMatrix();
+  keepFrame(cat);
+  ndc.set(cat.x, cat.y + 0.7, cat.z).project(c);
+  const catY = ndc.y;
+  ndc.set(show.x, show.y, show.z).project(c);
+  // bursts still above the top, and the cat still has room: lift only until she nears the lower edge
+  if (ndc.y > 0.92 && catY > -0.5) {
+    w.y += 2.2;
+    c.lookAt(w);
+    c.updateMatrixWorld();
+    ndc.set(cat.x, cat.y + 0.7, cat.z).project(c);
+    if (ndc.y < -0.46) w.y -= 2.2;
+  }
+  c.lookAt(w);
+  keepFrame(cat);
+}
+/** Hold Yuzu in the lower middle: screen y about 60% to 74% down, and near the centre line. */
+function keepFrame(cat) {
+  const c = E.camera;
+  for (let i = 0; i < 8; i++) {
+    c.up.set(0, 1, 0);
+    c.lookAt(w);
+    c.updateMatrixWorld();
+    ndc.set(cat.x, cat.y + 0.7, cat.z).project(c);
+    if (ndc.y < -0.46) w.y -= 1.5;
+    else if (ndc.y > -0.16) w.y += 1.2;
+    else if (abs(ndc.x) > 0.28) {
+      w.x += (cat.x - w.x) * 0.4;
+      w.z += (cat.z - w.z) * 0.4;
+    } else break;
+  }
+  c.lookAt(w);
+}
+function unstickCam(cat, minDist) {
+  const c = E.camera;
+  if (![c.position.x, c.position.y, c.position.z, w.x, w.y, w.z].every(Number.isFinite)) {
+    c.position.set(cat.x + 6, cat.y + 3, cat.z + 6);
+    w.copy(cat);
+  }
+  v.copy(c.position).sub(cat);
+  let dist = v.length();
+  if (!(dist > 0.4)) {
+    v.set(sin(cam.yaw), 0.22, cos(cam.yaw));
+    dist = minDist;
+  } else v.multiplyScalar(1 / dist);
+  const clear = (d, lift) => {
+    const x = cat.x + v.x * d,
+      y = max(cat.y + 1.35, cat.y + v.y * d + lift),
+      z = cat.z + v.z * d;
+    if (solid.hit(x, y, z, 0.42)) return false;
+    c.position.set(x, y, z);
+    return true;
+  };
+  if (!solid.hit(c.position.x, c.position.y, c.position.z, 0.42) && dist >= minDist * 0.72) return;
+  // stay behind her: step outward first, then shorten, and never sit inside the cat
+  for (let d = max(dist, minDist); d <= minDist + 10; d += 0.8) if (clear(d, 0.4)) return c.lookAt(w);
+  for (let d = max(dist, minDist); d >= minDist; d -= 0.5) if (clear(d, 0.8)) return c.lookAt(w);
+  c.position.set(cat.x + v.x * minDist, cat.y + 4.2, cat.z + v.z * minDist);
+  c.lookAt(w);
+}
 function follow(dt, snap) {
   const S = F.S,
     c = E.camera,
@@ -66,22 +145,22 @@ function follow(dt, snap) {
   // left, at the screens of Siam Square and MBK, and has swung over to the right when the way turns back towards the towers.
   const wander = film && !calm ? 0.52 * sin(cam.t * 0.085 + 2.4) + 0.22 * sin(cam.t * 0.21) : 0,
     lift = film && !calm ? 0.07 * sin(cam.t * 0.13 + 2) : 0;
-  cam.orbit += wrap(hand.lookX + wander + sat * 2.4 - cam.orbit) * k(film ? 0.7 : 2.6);
-  cam.tilt += (hand.lookY + lift - cam.tilt) * k(2.4);
-  cam.yaw += wrap(S.yaw - cam.yaw) * k(mix(3.1, 1, sat));
+  cam.orbit += wrap(hand.lookX + wander + sat * 2.4 - cam.orbit) * k(film ? 0.7 : 4.2);
+  cam.tilt += (hand.lookY + lift - cam.tilt) * k(3.6);
+  cam.yaw += wrap(S.yaw - cam.yaw) * k(mix(6.2, 1.4, sat));
   cam.pit += (S.gam * 0.72 - cam.pit) * k(2.7);
   const speed = ss(13, 34, S.v);
   const want =
     (mix(14.5, 17.5, speed) + 1.1 * S.beat * ss(20, 40, S.v) + (film ? 0.5 + 0.8 * sin(cam.t * 0.11) : 0) - sat * 0.6) *
     settings.zoom *
-    (c.aspect < 0.8 ? 1.15 : 1);
+    (c.aspect < 0.8 ? 1.15 : c.aspect > 1.15 ? 0.74 : 1);
   cam.dist += (want - cam.dist) * k(1.9);
   cam.low += ((film ? 0.2 : 0.3) - sat * 0.07 - cam.low) * k(1.2);
   const yaw = cam.yaw + cam.orbit,
     // low enough behind it to have the skyline in the upper third and the cat against the city, not against the ground
     pit = cl(cam.low + cam.tilt - cam.pit * 0.9, -0.5, 1.2),
     // a little off the tail, so the flying cat, cape and tail read instead of stacking into one shape
-    view = yaw + 0.46;
+    view = yaw + (c.aspect < 0.8 ? 0.16 : 0.46);
   // from there back to the camera; stop short of a wall
   v.set(sin(view) * cos(pit), sin(pit), cos(view) * cos(pit));
   P.copy(S.p);
@@ -95,7 +174,7 @@ function follow(dt, snap) {
   // a wall behind the cat: climb the camera so the street stays in view
   if (cam.room < 0.72) c.position.y = max(c.position.y, P.y + 5.5 + (0.72 - cam.room) * 10);
   // rough air shakes the hand that holds it
-  if (!calm) {
+  if (!calm && !matchMedia('(pointer: coarse)').matches) {
     const s = (0.006 + 0.05 * S.rough + 0.03 * speed) * (1 - sat * 0.9);
     c.position.x += s * (sin(cam.t * 7.3) + sin(cam.t * 11.9 + 2)) * 0.5;
     c.position.y += s * (sin(cam.t * 8.7 + 1) + sin(cam.t * 13.1)) * 0.5;
@@ -105,13 +184,6 @@ function follow(dt, snap) {
   const ahead = mix(5, 10, speed) * (1 - sat * 0.95);
   w.set(P.x - sin(yaw) * ahead * cos(pit), P.y, P.z - cos(yaw) * ahead * cos(pit));
   w.y += mix(1, 0.1, sat) + 0.35 * cam.pit * ahead;
-  // near a countdown the camera lifts toward the bursts, unless the visitor is looking around
-  const show = fireworks.aim?.(S.p);
-  if (show && abs(hand.lookY) < 0.14 && abs(hand.lookX) < 0.22) {
-    w.x += (show.x - w.x) * show.k * 0.72;
-    w.z += (show.z - w.z) * show.k * 0.72;
-    w.y += (P.y + 34 - w.y) * show.k * 0.85;
-  }
   cam.look.copy(w);
   c.up.set(0, 1, 0);
   c.lookAt(w);
@@ -120,6 +192,16 @@ function follow(dt, snap) {
   const fov = calm ? 52 : mix(50, 50 + 20 * ss(13, 44, S.v), 1 - sat) + (sat ? -8 * sat : 0);
   cam.fov += (fov - cam.fov) * k(1.8);
   c.fov = cam.fov * (c.aspect < 0.8 ? 1.18 : 1);
+  // near a countdown, pull back and look only a little up, so Yuzu stays in the lower middle
+  const show = fireworks.aim?.(S.p);
+  if (watching(show)) {
+    c.rotateZ(-cam.roll);
+    frameShow(P, show, false);
+    cam.look.copy(w);
+    c.rotateZ(cam.roll);
+  }
+  unstickCam(P, 7.5);
+  if (abs(hand.lookX) < 0.2 && abs(hand.lookY) < 0.12) keepFrame(P);
 }
 // What the renderer needs to know: where to put its sharpest shadows and how near the nearest thing may be
 function focus(C) {
@@ -226,12 +308,34 @@ export function setPlay(next) {
 }
 export function travel(x, z, yaw = 0.2) {
   if (!on) enter({ auto: false });
-  if (play === 'fly') {
-    P.set(x, skyAbove(x, z), z);
-    beginFly(P, yaw, false, false);
-  } else beginWalk(x, z, yaw, false);
-  cam.yaw = yaw;
-  tell('travel');
+  const face = fireworks.facing?.(x, z);
+  if (face) yaw = face.yaw;
+  const drop = () => {
+    if (play === 'fly') {
+      // a nearby tower must not lift a countdown drop so high that the show falls out of the picture
+      let y = skyAbove(x, z);
+      if (face) {
+        y = Math.max(solid.top(x, z) + 36, (face.top || 140) + 42);
+        for (let i = 0; i < 24 && solid.hit(x, y, z, 3.2); i++) y += 4;
+      }
+      P.set(x, y, z);
+      if (solid.hit(P.x, P.y, P.z, 2.4)) P.y += 8;
+      beginFly(P, yaw, false, false);
+    } else {
+      const [sx, sz] = walk.clearStand(x, z, yaw);
+      beginWalk(sx, sz, yaw, false);
+    }
+    cam.yaw = yaw;
+    // the flying camera sits a little off the tail; swing it back so she faces the show
+    const side = E.camera.aspect < 0.8 ? 0.16 : 0.46;
+    cam.orbit = play === 'fly' && face ? -side : 0;
+    hand.lookX = hand.lookY = 0;
+    if (play === 'walk') followWalk(0, true);
+    else follow(0, true);
+    tell('travel');
+  };
+  // the height map is drawn around wherever she was; wait until it covers the landing
+  return Promise.resolve(solid.refresh(x, z)).then(drop, drop);
 }
 export function leave() {
   if (!on) return;
@@ -275,9 +379,9 @@ function followWalk(dt, snap) {
     k = (r) => (snap ? 1 : 1 - exp(-dt * r)),
     S = walk.W;
   cam.t += dt;
-  cam.orbit += wrap(hand.lookX - cam.orbit) * k(2.8);
-  cam.tilt += (hand.lookY - cam.tilt) * k(2.6);
-  cam.yaw += wrap(S.yaw - cam.yaw) * k(3.4);
+  cam.orbit += wrap(hand.lookX - cam.orbit) * k(4.4);
+  cam.tilt += (hand.lookY - cam.tilt) * k(3.8);
+  cam.yaw += wrap(S.yaw - cam.yaw) * k(7.5);
   const want = (c.aspect < 0.8 ? 16.5 : 17.5) * settings.zoom;
   cam.dist += (want - cam.dist) * k(2.2);
   const yaw = cam.yaw + cam.orbit,
@@ -286,32 +390,46 @@ function followWalk(dt, snap) {
   P.copy(S.p);
   P.y += 0.2;
   const open = solid.free(P.x, P.y, P.z, v.x, v.y, v.z, cam.dist + 1.2, 0.45),
-    fit = cl((open - 0.45) / cam.dist, 0.72, 1);
+    fit = cl((open - 0.45) / cam.dist, 0.28, 1);
   cam.room += (fit - cam.room) * (fit < cam.room ? k(18) : k(1.8));
   c.position.copy(P).addScaledVector(v, cam.dist * cam.room);
-  // keep the camera back even beside a wall, by lifting it rather than crowding the cat
-  if (cam.room < 0.92) c.position.y = max(c.position.y, P.y + 3.2 + (0.92 - cam.room) * 8);
-  c.position.y = max(c.position.y, P.y + 2.6);
+  c.position.y = max(c.position.y, P.y + 2.2);
+  // a roof overhead: come in toward her instead of climbing into the ceiling
+  if (
+    solid.hit(c.position.x, c.position.y, c.position.z, 0.55) ||
+    solid.free(c.position.x, c.position.y, c.position.z, 0, 1, 0, 4, 0.4) < 1.2
+  ) {
+    cam.room = min(cam.room, 0.42);
+    c.position.copy(P).addScaledVector(v, cam.dist * cam.room);
+    c.position.y = max(P.y + 1.6, min(c.position.y, P.y + 3.4));
+  }
   w.copy(S.p);
   w.x -= sin(S.yaw) * 5.5;
   w.z -= cos(S.yaw) * 5.5;
   w.y += 0.7;
-  const show = fireworks.aim?.(S.p);
-  if (show && abs(hand.lookY) < 0.14 && abs(hand.lookX) < 0.22) {
-    w.x += (show.x - w.x) * show.k * 0.55;
-    w.z += (show.z - w.z) * show.k * 0.55;
-    w.y += (S.p.y + 28 - w.y) * show.k * 0.8;
-  }
   cam.look.copy(w);
   c.up.set(0, 1, 0);
   c.lookAt(w);
   cam.roll += (0 - cam.roll) * k(4);
   cam.fov += ((c.aspect < 0.8 ? 58 : 50) - cam.fov) * k(2);
   c.fov = cam.fov;
+  const show = fireworks.aim?.(S.p);
+  if (watching(show)) {
+    frameShow(S.p, show, true);
+    cam.look.copy(w);
+  }
+  unstickCam(S.p, 6.5);
+  if (abs(hand.lookX) < 0.2 && abs(hand.lookY) < 0.12) keepFrame(S.p);
 }
 function pilot(dt) {
   if (read) read(dt, hand);
   const S = F.S;
+  if (![S.p.x, S.p.y, S.p.z, S.yaw, E.camera.position.x, E.camera.position.y, E.camera.position.z].every(Number.isFinite)) {
+    if (play === 'walk') beginWalk(522, -106, streetYaw(), false);
+    else beginFly(new V3(522, 80, -106), streetYaw(), false, false);
+    cam.yaw = S.yaw;
+    hand.lookX = hand.lookY = 0;
+  }
   if (play === 'walk') {
     hand.auto = S.auto;
     hand.run = hand.dive > 0.4;

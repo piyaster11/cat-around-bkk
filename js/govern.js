@@ -39,8 +39,8 @@ export class Governor {
   // one frame took ms
   frame(ms) {
     if (ms > STALL) {
-      // the odd hitch counts for nothing; a machine that does nothing but hitch is told by several in a row
-      if (++this.hitches < 6) return this.pause(200);
+      // one hitch is loading or another program. Two slow frames in a row are the pace, and the picture should step down
+      if (++this.hitches < 3) return this.pause(200);
     } else this.hitches = 0;
     this.now += ms;
     if (this.blind > 0) {

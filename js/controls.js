@@ -257,6 +257,8 @@ export class Stick {
     this.press = 0; // which mouse button is down: 1 left, 2 right
     this.touch = new Map();
     this.pad = { flap: 0, dive: 0 }; // from the buttons on a phone
+    this.jump = false; // a tap shorter than a frame still has to jump
+    this.coarse = matchMedia('(pointer: coarse)').matches;
     this.turn = [0, 0];
     this.sx = this.sy = 0;
     this.quiet = 0;
@@ -266,6 +268,7 @@ export class Stick {
     addEventListener('pointermove', (e) => {
       if (!this.live) return;
       if (e.pointerType === 'mouse') {
+        if (this.coarse) return;
         if (this.press === 2) {
           this.turn[0] -= e.movementX * 0.005;
           this.turn[1] = cl(this.turn[1] + e.movementY * 0.004, -0.6, 1.1);
@@ -278,6 +281,9 @@ export class Stick {
       } else {
         const t = this.touch.get(e.pointerId);
         if (!t) return;
+        // a drag on the picture looks around; the D-pad is a different pointer and never lands here
+        this.turn[0] -= (e.clientX - t.x) * 0.0055;
+        this.turn[1] = cl(this.turn[1] + (e.clientY - t.y) * 0.0042, -0.55, 0.85);
         t.x = e.clientX;
         t.y = e.clientY;
         wake();
@@ -291,7 +297,7 @@ export class Stick {
       if (e.pointerType === 'mouse') {
         this.press = e.button ? 2 : 1;
         el.setPointerCapture(e.pointerId);
-      } else this.touch.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY });
+      } else this.touch.set(e.pointerId, { x: e.clientX, y: e.clientY });
     });
     const up = (e) => {
       if (e.pointerType === 'mouse') this.press = 0;
@@ -312,9 +318,17 @@ export class Stick {
       wake();
     });
     addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
-    addEventListener('blur', () => {
+    const drop = () => {
       this.keys.clear();
       this.press = 0;
+      this.touch.clear();
+      this.sx = this.sy = 0;
+      this.pad.flap = this.pad.dive = 0;
+      this.jump = false;
+    };
+    addEventListener('blur', drop);
+    addEventListener('visibilitychange', () => {
+      if (document.hidden) drop();
     });
     this.takeOver = take;
   }
@@ -332,20 +346,17 @@ export class Stick {
     if (kx || ky || flap || dive) this.keyed = 1.2;
     else this.keyed = Math.max(0, (this.keyed || 0) - dt);
     if (this.touch.size) {
-      const [a, b] = [...this.touch.values()],
-        r = Math.min(innerWidth, innerHeight) * 0.24;
-      x = bend(cl((a.x - a.x0) / r, -1, 1));
-      y = -bend(cl((a.y - a.y0) / r, -1, 1));
-      if (b) flap = 1;
+      // looking, not steering: a second finger is still only a look
       this.quiet = 0;
-    } else if (this.mouse && !kx && !ky) {
+    } else if (!this.coarse && this.mouse && !kx && !ky) {
       x = bend(cl(this.mouse[0] * 1.15, -1, 1));
       y = bend(cl(this.mouse[1] * 1.15, -1, 1));
     }
     if (kx) x = kx;
     if (ky) y = ky * 0.75;
     if (this.press === 1) flap = 1;
-    flap = Math.max(flap, this.pad.flap);
+    flap = Math.max(flap, this.pad.flap, this.jump ? 1 : 0);
+    this.jump = false;
     dive = Math.max(dive, this.pad.dive);
     let lx = 0,
       ly = 0;
@@ -368,11 +379,23 @@ export class Stick {
         this.quiet = 0;
       }
     }
-    // a hand does not jump
-    const k = 1 - Math.exp(-dt * 9);
-    this.sx += (x - this.sx) * k;
-    this.sy += (y - this.sy) * k;
-    if (this.press !== 2) for (const i of [0, 1]) this.turn[i] *= Math.exp(-dt * (this.quiet > 0.5 ? 1.2 : 0.3));
+    // keys answer at once, and letting go stops on this frame. A mouse can ease.
+    if (!x && !y) this.sx = this.sy = 0;
+    else if (!this.coarse && this.mouse && !kx && !ky) {
+      const k = 1 - Math.exp(-dt * 14);
+      this.sx += (x - this.sx) * k;
+      this.sy += (y - this.sy) * k;
+    } else {
+      this.sx = x;
+      this.sy = y;
+    }
+    // after a moment with no look, the camera swings back behind Yuzu
+    if (this.press !== 2 && !this.touch.size) {
+      const back = this.quiet > 0.55 ? 3.4 : 0.15;
+      for (const i of [0, 1]) this.turn[i] *= Math.exp(-dt * back);
+      if (Math.abs(this.turn[0]) < 0.002) this.turn[0] = 0;
+      if (Math.abs(this.turn[1]) < 0.002) this.turn[1] = 0;
+    }
     h.x = this.sx;
     h.y = this.sy;
     h.flap = flap;

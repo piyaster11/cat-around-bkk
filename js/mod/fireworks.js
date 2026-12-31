@@ -246,7 +246,20 @@ export function aim(p) {
     const k = (1 - d / 1600) * near;
     if (k > score) {
       score = k;
-      best = { x: s.x, y: s.top * 0.78, z: s.z, k: min(0.78, 0.22 + k * 0.7), yaw: atan2(-(s.x - p.x), -(s.z - p.z)) };
+      best = { x: s.x, y: s.top * 0.72, z: s.z, k: min(0.7, 0.18 + k * 0.62), yaw: atan2(-(s.x - p.x), -(s.z - p.z)), d };
+    }
+  }
+  return best;
+}
+/** Heading that faces the nearest countdown, for a quick-travel drop. Null when the spot is somewhere else. */
+export function facing(x, z) {
+  let best = null,
+    near = 480;
+  for (const s of SITES) {
+    const d = hypot(s.x - x, s.z - z);
+    if (d < near) {
+      near = d;
+      best = { yaw: atan2(-(s.x - x), -(s.z - z)), x: s.x, y: s.top * 0.72, z: s.z, top: s.top };
     }
   }
   return best;
