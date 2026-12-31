@@ -37,7 +37,7 @@ async function boot() {
       load: 5200,
       photo: 1024,
       wide: 9000,
-      out: Math.min(devicePixelRatio || 1, 2),
+      out: Math.min(devicePixelRatio || 1, 1.5),
     });
   }
   if (P.has('lite')) Object.assign(E.Q, { near: 1100, mid: 2200, load: 1500, trees: 700, shadow: 1024, tier: 1 }); // quick test renders

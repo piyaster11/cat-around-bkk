@@ -42,7 +42,7 @@ export const CITY = {
   lang: 'th',
   timeZone: 'Asia/Bangkok', // for the Now button; without it the time follows from the UTM zone
   about: 'Explore a 3D Bangkok as Yuzu, a golden British Shorthair. Walk the streets or fly over the city, and visit the landmarks. About three million real building footprints, the Skytrain, the river, and hand-modelled places such as Wat Arun and Chinatown.',
-  cover: 'load.jpg', // picture behind the loading bar
+  cover: 'yuzu-load.png', // cat on the loading screen
   share: 'share.jpg',
   // support: 'https://…', // a link for thanks in the corner
   credit: '© OpenStreetMap contributors, Overture, Maxar, Copernicus, Google', // the line in the corner

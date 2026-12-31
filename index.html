@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cat Around BKK</title>
 <meta name="description" content="Explore a 3D Bangkok as Yuzu, a golden British Shorthair. Walk the streets or fly over the city, and visit the landmarks.">
 <meta property="og:title" content="Cat Around BKK">
@@ -13,8 +13,8 @@
 <link rel="icon" href="share.jpg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="style.css">
-<link rel="preload" as="image" href="load.jpg" fetchpriority="high">
+<link rel="stylesheet" href="style.css?v=20261231d">
+<link rel="preload" as="image" href="yuzu-load.png" fetchpriority="high">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <link rel="modulepreload" href="lib/three.module.min.js">
 <link rel="modulepreload" href="js/main.js">
@@ -72,6 +72,12 @@
   <button id="dive" type="button">Run</button>
   <button id="flap" type="button">Jump</button>
 </div>
+<div id="pad" role="group" aria-label="Move Yuzu">
+  <button type="button" data-dir="up" aria-label="Forward">▲</button>
+  <button type="button" data-dir="left" aria-label="Left">◀</button>
+  <button type="button" data-dir="right" aria-label="Right">▶</button>
+  <button type="button" data-dir="down" aria-label="Back">▼</button>
+</div>
 <p id="hint" class="gone" role="status"></p>
 <p id="credits"><button id="credit" type="button" data-city="credit">© OpenStreetMap contributors, Overture, Maxar, Copernicus, Google</button></p>
 
@@ -93,7 +99,13 @@
   <form method="dialog"><button>Close</button></form>
 </dialog>
 
-<div id="load" role="status"><img src="load.jpg" alt=""><b data-city="name">Cat Around BKK</b><span id="loadText">Starting</span><i><em id="loadBar"></em></i></div>
-<script type="module" src="js/main.js"></script>
+<div id="load" role="status">
+  <b data-city="name">Cat Around BKK</b>
+  <span id="loadSub">Yuzu walks and flies over Bangkok</span>
+  <img src="yuzu-load.png" alt="Yuzu, a golden cat with a red cape">
+  <span id="loadText">Starting</span>
+  <i><em id="loadBar"></em></i>
+</div>
+<script type="module" src="js/main.js?v=20261231d"></script>
 </body>
 </html>
