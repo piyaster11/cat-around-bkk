@@ -13,7 +13,7 @@
 <link rel="icon" href="share.jpg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261231d">
+<link rel="stylesheet" href="style.css?v=20270101b">
 <link rel="preload" as="image" href="yuzu-load.png" fetchpriority="high">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <link rel="modulepreload" href="lib/three.module.min.js">
@@ -31,7 +31,7 @@
   <h1 data-city="name">Cat Around BKK</h1>
   <p id="where"><span id="whereName"></span> <span id="whereTh" lang="th"></span></p>
   <p id="fact"></p>
-  <p id="quest">0 / 19 landmarks</p>
+  <p id="quest">0 / 21 landmarks</p>
 </header>
 
 <div id="find">
@@ -78,7 +78,12 @@
   <button type="button" data-dir="right" aria-label="Right">▶</button>
   <button type="button" data-dir="down" aria-label="Back">▼</button>
 </div>
+<button id="fw" type="button" aria-pressed="true">Fireworks</button>
 <p id="hint" class="gone" role="status"></p>
+<div id="cheers" aria-hidden="true">
+  <p data-site="cw-countdown"><b>Happy New Year 2027</b><span lang="th">สวัสดีปีใหม่ 2027</span></p>
+  <p data-site="icon-countdown"><b>Happy New Year 2027</b><span lang="th">สวัสดีปีใหม่ 2027</span></p>
+</div>
 <p id="credits"><button id="credit" type="button" data-city="credit">© OpenStreetMap contributors, Overture, Maxar, Copernicus, Google</button></p>
 
 <dialog id="about">
@@ -106,6 +111,6 @@
   <span id="loadText">Starting</span>
   <i><em id="loadBar"></em></i>
 </div>
-<script type="module" src="js/main.js?v=20261231d"></script>
+<script type="module" src="js/main.js?v=20270101b"></script>
 </body>
 </html>

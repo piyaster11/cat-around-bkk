@@ -678,7 +678,51 @@ dialog :focus-visible {
 .clean #names,
 .clean #credits,
 .clean #wings,
-.clean #pad {
+.clean #pad,
+.clean #fw,
+.clean #cheers {
+  display: none;
+}
+#fw {
+  position: fixed;
+  right: max(var(--edge), env(safe-area-inset-right));
+  top: max(64px, calc(env(safe-area-inset-top) + 52px));
+  z-index: 3;
+  height: 44px;
+  padding: 0 2px;
+  text-shadow: var(--shade);
+}
+#fw[aria-pressed='true'] {
+  color: var(--lit);
+}
+#cheers {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+#cheers p {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  transform: translate(-50%, -120%);
+  text-align: center;
+  text-shadow: var(--shade);
+  white-space: nowrap;
+}
+#cheers b {
+  display: block;
+  font-weight: 500;
+  font-size: clamp(16px, 4.2vw, 28px);
+  color: #ffe7a8;
+}
+#cheers span {
+  display: block;
+  font-size: clamp(13px, 3.4vw, 20px);
+}
+.bare #fw,
+.bare #cheers {
   display: none;
 }
 
@@ -762,6 +806,9 @@ dialog :focus-visible {
     left: max(var(--edge), env(safe-area-inset-left));
     right: max(var(--edge), env(safe-area-inset-right));
     width: auto;
+  }
+  #fw {
+    top: max(56px, calc(env(safe-area-inset-top) + 48px));
   }
   #q {
     font-size: 16px;
