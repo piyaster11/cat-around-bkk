@@ -76,7 +76,7 @@ for (const [name, look] of Object.entries(looks)) {
     if (o.at) await page.waitForFunction(() => document.title === 'ready', null, { polling: 500 });
     else await page.waitForFunction(() => document.querySelector('#load.done') && window.B?.gov, null, { polling: 500 });
     const shown = ((Date.now() - t0) / 1000).toFixed(0);
-    const place = () => page.evaluate(() => (B.mods.bird?.flying?.() ? B.mods.bird.state.p.toArray() : null)),
+    const place = () => page.evaluate(() => (B.mods.bird?.exploring?.() ? B.mods.bird.state.p.toArray() : null)),
       a = o.at ? null : await place();
     await page.waitForTimeout(o.at ? 500 : 4000);
     const b = o.at ? null : await place(),
@@ -84,7 +84,7 @@ for (const [name, look] of Object.entries(looks)) {
       stat = await page.evaluate(() => JSON.stringify(B.E.stat)),
       file = path.join(o.out, `${name}${o.at ? '_' + o.at.replace(/[^\d.-]+/g, '_') + '_' + (o.hour || 15) : ''}.png`);
     await page.screenshot({ path: file, timeout: limit });
-    if (!o.at && !(flown > 1)) fail('the tuk-tuk does not fly');
+    if (!o.at && !(flown > 1)) fail('the cat does not move');
     console.log(`${name}: shown after ${shown} s${o.at ? '' : `, flew ${flown.toFixed(0)} m in 4 s`}, ${file}\n  ${stat}`);
   } catch (e) {
     fail(

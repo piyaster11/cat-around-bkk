@@ -6,6 +6,7 @@ import { Stick } from './controls.js';
 import { CITY } from './city.js';
 import { START, DUSK, localTime } from './place.js';
 import { SPOTS, MORE, PASSING, TOUR, places } from './spots.js';
+import { load as loadFound, save as saveFound, near } from './cat/quest.js';
 const $ = (i) => document.getElementById(i),
   R = Math.PI / 180,
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -117,13 +118,13 @@ export function ui(C) {
   // names of places: on over the map, off in flight, and each remembers what the visitor last chose
   let named = false;
   const tags = () => {
-    const on = bird.flying?.() ? named : names;
+    const on = bird.exploring?.() ? named : names;
     $('lab').setAttribute('aria-pressed', String(on));
     $('names').hidden = !on;
     return on;
   };
   $('lab').onclick = () => {
-    if (bird.flying?.()) named = !named;
+    if (bird.exploring?.()) named = !named;
     else names = !names;
     tags();
   };
@@ -159,15 +160,22 @@ export function ui(C) {
   };
 
   // ---- landmarks ----
-  const ground = () => bird.flying?.() && bird.leave();
+  const ground = () => bird.exploring?.() && bird.leave();
   const visit = (s, sec, withHour) => {
-    ground();
     mark(s);
     say(s[1], s[2], s[10]);
     const b = document.querySelector(`#places [data-id="${s[0]}"]`);
     b?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' });
     if (withHour || !own) toHour(s[9], calm ? 0 : sec || 3);
     if (!ownSky) sky(s[12] || 'clear', sec || 4);
+    if (bird.travel) {
+      bird.travel(s[3], -s[4], ((s[7] || 0) * R) / 1);
+      stick.live = true;
+      body.add('fly');
+      hint(`Off to ${s[1]}. Walk or fly close to collect it.`, 4);
+      return {};
+    }
+    ground();
     if (calm) {
       C.set(view(s));
       return {};
@@ -241,20 +249,62 @@ export function ui(C) {
     take: (how) => take(how),
     zoom: (k) => (bird.settings.zoom = Math.max(0.6, Math.min(2.6, bird.settings.zoom * k))),
   });
-  bird.input?.((dt, h) => stick.read(dt, h));
+  bird.input?.((dt, h) => {
+    stick.read(dt, h);
+    if (!bird.walking?.()) return;
+    const K = stick.keys,
+      on = (...k) => (k.some((q) => K.has(q)) ? 1 : 0);
+    if (!stick.touch.size) {
+      h.x = on('d', 'arrowright') - on('a', 'arrowleft');
+      h.y = on('w', 'arrowup') - on('s', 'arrowdown');
+    }
+    h.flap = Math.max(on(' '), stick.pad.flap);
+    h.dive = Math.max(on('shift'), stick.pad.dive);
+  });
   let told = false,
     opening = false;
   const HOW = coarse
-    ? 'Drag to steer. A second finger fires the jets.'
-    : 'The mouse steers. Space fires the jets, S dives, E lands, Esc goes back to the map.';
+    ? 'Drag to walk or steer. Fly / Walk switches modes. Jump on the street, Boost in the air.'
+    : 'WASD to move. Space jumps or boosts. F switches walk and fly. Esc goes back to the map.';
+  const found = loadFound();
+  const paintQuest = () => {
+    const n = found.size,
+      t = SPOTS.length;
+    if ($('quest')) $('quest').textContent = `${n} / ${t} landmarks`;
+    document.querySelectorAll('#places button').forEach((b) => b.classList.toggle('got', found.has(b.dataset.id)));
+  };
+  const paintMode = () => {
+    const flyOn = bird.flying?.();
+    const walkOn = bird.walking?.();
+    body.toggle('walk', !!walkOn);
+    body.toggle('air', !!flyOn);
+    if ($('mode')) $('mode').textContent = flyOn ? 'Walk' : 'Fly';
+    if ($('swap')) $('swap').textContent = flyOn ? 'Walk' : 'Fly';
+    if ($('fly')) $('fly').textContent = bird.exploring?.() && !bird.state.auto ? 'Back to the map' : 'Walk with Yuzu';
+    if ($('flap')) $('flap').textContent = walkOn ? 'Jump' : 'Boost';
+    if ($('dive')) $('dive').textContent = walkOn ? 'Run' : 'Dive';
+    if ($('land')) $('land').hidden = !!walkOn;
+    paintQuest();
+  };
+  const collect = () => {
+    if (!bird.exploring?.()) return;
+    const { x, z } = bird.state.p;
+    for (const s of SPOTS) {
+      if (found.has(s[0]) || !near(s, x, z, bird.flying?.())) continue;
+      found.add(s[0]);
+      saveFound(found);
+      paintQuest();
+      hint(`Yuzu found ${s[1]}! ${found.size} / ${SPOTS.length}`, 4);
+      say(s[1], s[2], s[10]);
+    }
+  };
   function take(how) {
-    if (!bird.flying() || !bird.state.auto) return;
+    if (!bird.exploring() || !bird.state.auto) return;
     // a key or a press on the picture is a wish to steer; a gamepad only once a stick has moved
     bird.steer();
   }
   const fly = () => {
-    // it is flying by itself: take it over. Already in the visitor's hands: back to the map
-    if (bird.flying()) {
+    if (bird.exploring()) {
       stick.wake();
       return bird.state.auto ? bird.steer() : bird.leave();
     }
@@ -263,10 +313,28 @@ export function ui(C) {
     hint('');
     bird.enter({ auto: false });
   };
+  const swap = () => {
+    if (!bird.exploring()) bird.enter({ auto: false, fly: true });
+    else bird.setPlay(bird.play === 'fly' ? 'walk' : 'fly');
+    stick.live = true;
+    stick.wake();
+    body.add('fly');
+    paintMode();
+  };
   $('fly').onclick = () => {
     fly();
     $('fly').blur();
   };
+  if ($('mode'))
+    $('mode').onclick = () => {
+      swap();
+      $('mode').blur();
+    };
+  if ($('swap'))
+    $('swap').onclick = () => {
+      swap();
+      $('swap').blur();
+    };
   if (!bird.enter) $('fly').hidden = true;
   $('land').onclick = () => {
     stick.wake();
@@ -295,6 +363,7 @@ export function ui(C) {
       stick.quiet = 0;
       stick.mouse = null;
       mark(null);
+      body.add('play');
       body.toggle('fly', !bird.state.auto);
       if (!bird.state.auto) tellHow();
     } else if (w === 'steer') {
@@ -307,14 +376,18 @@ export function ui(C) {
       stick.live = opening = false;
       stick.pad.flap = stick.pad.dive = 0;
       body.remove('fly');
+      body.remove('play');
       say(CITY.name, CITY.local, '');
       hint('');
       wake();
     } else if (w === 'perch') hint(coarse ? 'Tap Boost to take off.' : 'Space to take off.', 5);
     else if (w === 'away') hint('');
     else if (w === 'nowhere') hint('No flat roof near enough. Come lower.', 3);
-    $('land').textContent = w === 'perch' ? 'Take off' : 'Land';
-    $('fly').textContent = bird.flying() && !bird.state.auto ? 'Back to the map' : 'Fly the tuk-tuk';
+    else if (w === 'fly' || w === 'walk' || w === 'travel') {
+      stick.live = true;
+      body.add('fly');
+    }
+    paintMode();
   });
   const tellHow = () => {
     if (told) return hint('');
@@ -360,7 +433,7 @@ export function ui(C) {
       body.remove('rest');
     }
   };
-  const steering = () => bird.flying?.() && !bird.state.auto && bird.state.mode !== 'perch';
+  const steering = () => bird.exploring?.() && !bird.state.auto && bird.state.mode !== 'perch';
   addEventListener('pointermove', (e) => {
     // while the mouse steers, only the very edge of the screen calls the controls back; a finger that steers never does
     if (steering() && (e.pointerType !== 'mouse' || (e.clientY < innerHeight - 8 && resting))) return;
@@ -385,12 +458,13 @@ export function ui(C) {
     const k = e.key.toLowerCase();
     if (k === 'tab') return wake();
     if (e.repeat) return;
-    if (k === 'f') fly();
+    if (k === 'f') swap();
+    else if (k === 'c') swap();
     else if (k === 'h') strip();
     else if (k === 'm' && !$('snd').hidden) $('snd').click();
     else if (k === 'escape') {
       if (bare) strip(false);
-      else if (bird.flying?.()) bird.leave();
+      else if (bird.exploring?.()) bird.leave();
       else if (touring) $('tour').click();
       wake();
     } else if (!steering()) wake();
@@ -585,9 +659,10 @@ export function ui(C) {
       );
     } else {
       opening = true;
-      bird.enter({ auto: true, fresh: true });
+      bird.enter({ auto: true, fresh: true, fly: false });
     }
   }
+  paintMode();
   hint('');
   let begun = false,
     padded = false;
@@ -595,12 +670,12 @@ export function ui(C) {
   const begin = () => {
     begun = true;
     seen = performance.now();
-    if (opening) hint(coarse ? 'Touch and drag to fly.' : 'Click to fly. Esc for the map.', 9);
-    else if (!bird.flying?.())
+    if (opening) hint(coarse ? 'Drag to walk. Fly button to take off.' : 'WASD to walk, F to fly, Esc for the map.', 9);
+    else if (!bird.exploring?.())
       hint(
         coarse
           ? 'One finger moves. Two fingers turn, tilt and zoom.'
-          : 'Drag to move, right-drag to turn, scroll to zoom. F to fly.',
+          : 'Drag to move, right-drag to turn, scroll to zoom. F to play.',
         9,
       );
   };
@@ -613,7 +688,7 @@ export function ui(C) {
       hour(a.a + a.d * (t * t * (3 - 2 * t)));
       if (t >= 1) hourAnim = null;
     } else if (run) hour(E.hour + dt * 0.32);
-    const up = bird.flying?.();
+    const up = bird.exploring?.();
     // Start on a gamepad takes off and comes back
     const start = [...(navigator.getGamepads?.() || [])].some((g) => g?.buttons[9]?.pressed);
     if (begun && start && !padded) fly();
@@ -624,7 +699,8 @@ export function ui(C) {
       if (up) {
         passing(now);
         // hands off for a while: it finds its own way again
-        if (!bird.state.auto && bird.state.mode === 'air' && stick.quiet > 25 && !calm) bird.glide();
+        if (!bird.state.auto && bird.flying?.() && bird.state.mode === 'air' && stick.quiet > 25 && !calm) bird.glide();
+        collect();
       }
     }
     if (body.contains('cap') && now - capped > 4200) body.remove('cap');

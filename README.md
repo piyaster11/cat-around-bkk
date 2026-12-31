@@ -1,93 +1,42 @@
-# Fly around Bangkok, or your own city
+# Cat Around BKK
 
-All of Bangkok in 3D, in the browser, from the seat of a flying tuk-tuk: 3.1 million real buildings, the Skytrain, the river, the temples,
-Chinatown in the rain. And the tools to do the same for another city.
+Yuzu, a golden British Shorthair, explores all of Bangkok in 3D in the browser. Walk the streets, jump, or fly over the city with a cape and a little jetpack, and visit the landmarks.
 
-**[Fly now: flyaroundbkk.vercel.app](https://flyaroundbkk.vercel.app)**
+**Play: [piyaster11.github.io/cat-around-bkk](https://piyaster11.github.io/cat-around-bkk/)**
 
-**[Make your own city: the Claude Code skill](.claude/skills/fly-around-city/SKILL.md)** ([how](#your-own-city))
+This is a non-commercial personal project. The city engine is a fork of [Fly around Bangkok](https://github.com/pk-code-pk/flyaroundbkk) by pk-code-pk and contributors.
 
-Like it? [Buy me a coffee](https://buymeacoffee.com/praneelk) ☕
-
-![A flying tuk-tuk over the Skytrain at Siam in the rain](docs/bangkok.jpg)
+![Yuzu over Bangkok](share.jpg)
 
 ## Run it
 
 You need [Node](https://nodejs.org) 20.11 or newer.
 
 ```bash
-git clone --depth 1 https://github.com/pk-code-pk/flyaroundbkk
+git clone --depth 1 https://github.com/piyaster11/cat-around-bkk
 ```
 
 ```bash
-cd flyaroundbkk
-```
-
-```bash
-npm start
-```
-
-Then open http://localhost:8000. There is nothing to install and nothing to build: plain JavaScript and [three.js](https://threejs.org).
-
-## Your own city
-
-![Miami at dusk, made with three commands](docs/miami.jpg)
-
-This is Miami, 36,000 buildings, straight out of the pipeline: under two minutes, nothing touched up by hand. You need Python 3.12 or newer, and
-no account or key.
-
-```bash
-pip install -r pipeline/requirements.txt
-```
-
-```bash
-python pipeline/init.py "Miami" --lat 25.77 --lon -80.19 --size 10
-```
-
-```bash
-python pipeline/build.py --replace
+cd cat-around-bkk
 ```
 
 ```bash
 npm start
 ```
 
-`--replace` makes way for the new city in `data/`; Bangkok's files come back with `git checkout data js/city.js`. More in
-[pipeline/README.md](pipeline/README.md).
+Then open http://localhost:8000.
 
-**With Claude Code:** open this folder and ask for it: "Make this for Rotterdam". The
-[fly-around-city skill](.claude/skills/fly-around-city/SKILL.md) knows the steps, checks the result with its own eyes, and can go on to model
-the landmarks.
+## Play
 
-To have the skill in every folder, install it from a terminal; it fetches the rest by itself when you name a city:
+- **Walk:** WASD or drag, Shift to run, Space to jump. The camera stays behind Yuzu and pulls in beside walls.
+- **Fly:** F, C, or the Fly button. Mouse or drag steers, Space boosts, S dives, E lands on a roof.
+- **Landmarks:** come close to collect one. The counter is in the corner. Landmark buttons travel there.
 
-```bash
-claude plugin marketplace add pk-code-pk/flyaroundbkk --sparse .claude-plugin .claude/skills
-claude plugin install fly-around-city@flyaroundbkk
-```
-
-![Rotterdam with the Erasmus Bridge, made with the skill](docs/rotterdam.jpg)
-
-Rotterdam came out of exactly that sentence in a quarter of an hour, Erasmus Bridge included. Its hand-made part is in `js/extras/rotterdam`, a
-good place to see how little it takes.
-
-**Choose a flat city.** The ground has no hills yet: San Francisco or Rio will look wrong.
-
-## What comes from where
-
-The pipeline gives every city its real buildings, heights, roads, water and trees. The engine adds facades, traffic, people, boats, weather and
-light. What makes Bangkok look like Bangkok up close (the district from Siam to Ploenchit, Wat Arun, Chinatown, the stations) was modelled by
-hand on top; see `js/extras/bangkok`. Another city starts without such parts and can get its own.
-
-| folder | |
-| --- | --- |
-| `js/` | the engine; `js/city.js` says which city it is |
-| `js/extras/` | the hand-made parts, a folder for each city |
-| `pipeline/` | from open map data to `data/` |
-| `data/` | the city, Bangkok here |
-| `tools/` | server, packer and checks |
+On a phone, use the on-screen Map, Fly/Walk, Run/Dive and Jump/Boost buttons. Portrait and landscape both work.
 
 ## Put it online
+
+GitHub Pages serves the game at `/cat-around-bkk/`. A push to `main` builds `dist/` and deploys it. City files stay in this repository and load from the same Pages site.
 
 ```bash
 npm install
@@ -97,21 +46,6 @@ npm install
 npm run build
 ```
 
-`dist/` is then a complete website for any static host. A visit to Bangkok loads some 60 MB, so mind the traffic allowance of a free plan if it
-gets around.
-
-The heavy part is `data/`, and it can live elsewhere: Cloudflare Workers serves static files without counting the traffic. `wrangler.jsonc` is
-ready for it, `data/_headers` lets another website read the files:
-
-```bash
-npx wrangler deploy
-```
-
-Then put your page's host name and the address wrangler prints into `HOME` and `FAR` at the top of `js/data.js`. Upload `data/` with the page all
-the same: whenever the second host is slow or down, the page takes the files from its own.
-
-Two checks are worth it before you share a link:
-
 ```bash
 npm run check
 ```
@@ -120,13 +54,23 @@ npm run check
 npm run check:windows
 ```
 
-The first opens the page in Chromium as a desktop and as a phone and takes a picture. The second puts every shader through the compiler
-Windows uses. That one is not optional if you have changed a shader: browsers on Windows can spend a minute on code that a Mac takes at once,
-and then the graphics card is reset under your visitors.
+The published site is about 250 MB, under the GitHub Pages 1 GB limit. Each file is well under 100 MB.
+
+## What comes from where
+
+The pipeline gives every city its real buildings, heights, roads, water and trees. The engine adds facades, traffic, people, boats, weather and light. What makes Bangkok look like Bangkok up close was modelled by hand on top; see `js/extras/bangkok`.
+
+| folder | |
+| --- | --- |
+| `js/` | the engine; `js/city.js` says which city it is |
+| `js/cat/` | Yuzu: model, walk, landmarks |
+| `js/extras/` | the hand-made parts, a folder for each city |
+| `pipeline/` | from open map data to `data/` |
+| `data/` | the city, Bangkok here |
+| `tools/` | server, packer and checks |
 
 ## Licence
 
-The code is MIT. **The data is not:** Bangkok's ground pictures are made from Maxar's Open Data and may not be used commercially, and the map data
-is © OpenStreetMap contributors under the ODbL. [DATA.md](DATA.md) lists it file by file. Keep the credits on the page.
+The code is MIT. Keep `LICENSE`. **The data is not:** Bangkok's ground pictures are made from Maxar's Open Data and may not be used commercially, and the map data is © OpenStreetMap contributors under the ODbL. [DATA.md](DATA.md) lists it file by file. Keep the credits on the page.
 
-Shop names and adverts in the city are invented; well-known buildings carry their own names in plain lettering.
+The original project is [pk-code-pk/flyaroundbkk](https://github.com/pk-code-pk/flyaroundbkk). Shop names and adverts in the city are invented; well-known buildings carry their own names in plain lettering.

@@ -3,7 +3,7 @@
   color-scheme: dark;
   --ink: #16181d;
   --pink: #d9136e;
-  --lit: #ff4f9d; /* the same pink, bright enough for small things on a dark picture */
+  --lit: #f0c36a; /* warm gold, bright enough for small things on a dark picture */
   --edge: 28px;
   --shade: 0 0 1px rgba(5, 8, 12, 0.55), 0 1px 12px rgba(5, 8, 12, 0.6);
 }
@@ -96,6 +96,14 @@ header p {
 #fact {
   margin-top: 5px;
   max-width: 34ch;
+}
+#quest {
+  margin-top: 6px;
+  font-size: 14px;
+  opacity: 0.92;
+}
+#places button.got {
+  color: var(--lit);
 }
 #find {
   position: fixed;
@@ -381,6 +389,7 @@ header p {
   -webkit-user-select: none;
 }
 @media (pointer: coarse) {
+  .play #wings,
   .fly #wings {
     display: flex;
   }
@@ -569,6 +578,9 @@ dialog :focus-visible {
   #fact {
     display: none;
   }
+  #quest {
+    font-size: 13px;
+  }
   #find {
     left: var(--edge);
     width: auto;
@@ -629,7 +641,7 @@ dialog :focus-visible {
     bottom: 120px;
   }
 }
-/* on its side the words of the wings stand in the corner, or they would lie across the tuk-tuk */
+/* on its side the words of the wings stand in the corner, or they would lie across Yuzu */
 @media (max-height: 480px) and (max-width: 1000px) {
   #wings {
     flex-direction: column;

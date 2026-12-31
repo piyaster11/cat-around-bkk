@@ -6,8 +6,8 @@
 /* prettier-ignore */
 export const CITY = {
   id: 'bangkok',
-  name: 'Bangkok',
-  title: 'Bangkok in 3D',
+  name: 'Cat Around BKK',
+  title: 'Cat Around BKK',
   utm: 47, // zone of the map projection
   south: false, // south of the equator
   origin: [665500, 1520000], // UTM metres, east and north, of the point 0, 0
@@ -41,8 +41,9 @@ export const CITY = {
   local: 'กรุงเทพมหานคร', // the city's name in its own script, and the language of that
   lang: 'th',
   timeZone: 'Asia/Bangkok', // for the Now button; without it the time follows from the UTM zone
-  about: 'A realistic 3D model of all of Bangkok that you fly through in the browser. About three million real building footprints with surveyed heights, real roads, canals, trains and river, hand-modelled places such as Wat Arun, the Grand Palace, neon Chinatown and Lumphini Park, and the Siam to Ploenchit district modelled building by building.',
+  about: 'Explore a 3D Bangkok as Yuzu, a golden British Shorthair. Walk the streets or fly over the city, and visit the landmarks. About three million real building footprints, the Skytrain, the river, and hand-modelled places such as Wat Arun and Chinatown.',
   cover: 'load.jpg', // picture behind the loading bar
+  share: 'share.jpg',
   // support: 'https://…', // a link for thanks in the corner
   credit: '© OpenStreetMap contributors, Overture, Maxar, Copernicus, Google', // the line in the corner
   credits: [

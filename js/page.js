@@ -7,8 +7,10 @@ document.title = CITY.title || CITY.name;
 document.querySelector('meta[name=description]').content =
   CITY.about || `${CITY.name} as a 3D model that you fly through in the browser.`;
 all('[data-city]', (e) => (e.textContent = CITY[e.dataset.city] || ''));
-document.getElementById('c').setAttribute('aria-label', `3D view of ${CITY.name}`);
-document.getElementById('q').setAttribute('aria-label', `Find a place in ${CITY.name}`);
+document.getElementById('c').setAttribute('aria-label', '3D view of Bangkok');
+document.getElementById('q').setAttribute('aria-label', 'Find a place in Bangkok');
+const og = document.querySelector('meta[property="og:image"]');
+if (og && CITY.share) og.content = CITY.share;
 document.getElementById('whereTh').lang = CITY.lang || '';
 document.getElementById('time').value = DUSK;
 // paragraphs about hand-made parts, and those for a city without them
