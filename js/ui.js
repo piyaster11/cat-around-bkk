@@ -302,6 +302,7 @@ export function ui(C) {
       const b = e.target.closest?.('button');
       if (!b || !DIR[b.dataset.dir]) return;
       e.preventDefault();
+      e.stopPropagation();
       try {
         padEl.setPointerCapture?.(e.pointerId);
       } catch {}
@@ -330,24 +331,52 @@ export function ui(C) {
     padEl.addEventListener('pointerup', up);
     padEl.addEventListener('pointercancel', up);
     padEl.addEventListener('lostpointercapture', up);
+    // a finger that lifts off the pad, or a cancelled touch, must not leave her walking
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+    const dropPad = () => {
+      held.clear();
+      paintPad();
+      stick.pad.flap = stick.pad.dive = 0;
+    };
+    addEventListener('blur', dropPad);
+    addEventListener('visibilitychange', () => {
+      if (document.hidden) dropPad();
+    });
+    // some phones deliver the lift as a touch end and skip the pointer event
+    const lastTouch = (e) => {
+      if (e.touches?.length) return;
+      dropPad();
+    };
+    padEl.addEventListener('touchend', lastTouch);
+    padEl.addEventListener('touchcancel', lastTouch);
     padEl.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   bird.input?.((dt, h) => {
     stick.read(dt, h);
     const K = stick.keys,
       on = (...k) => (k.some((q) => K.has(q)) ? 1 : 0);
+    h.turn = 0;
     if (bird.walking?.()) {
-      if (!stick.touch.size) {
-        h.x = on('d', 'arrowright') - on('a', 'arrowleft');
-        h.y = on('w', 'arrowup') - on('s', 'arrowdown');
-      }
-      h.flap = Math.max(on(' '), stick.pad.flap);
+      h.x = on('d', 'arrowright') - on('a', 'arrowleft');
+      h.y = on('w', 'arrowup') - on('s', 'arrowdown');
+      h.flap = Math.max(h.flap, on(' '), stick.pad.flap);
       h.dive = Math.max(on('shift'), stick.pad.dive);
     }
     if (pad.x || pad.y) {
-      h.x = pad.x;
-      h.y = bird.walking?.() ? pad.y : pad.y * 0.85;
+      if (bird.walking?.()) {
+        // up walks the way the camera faces; left and right turn
+        h.turn = pad.x;
+        h.x = 0;
+        h.y = pad.y;
+      } else {
+        h.x = pad.x;
+        h.y = pad.y;
+      }
       stick.wake();
+    } else if (bird.walking?.() && !h.x && !h.y) {
+      h.x = 0;
+      h.y = 0;
     }
   });
   let told = false,
@@ -437,12 +466,21 @@ export function ui(C) {
     const b = $(id);
     const set = (x) => (e) => {
       e.preventDefault();
+      e.stopPropagation();
+      if (x) {
+        try {
+          b.setPointerCapture?.(e.pointerId);
+        } catch {}
+      }
       stick.pad[k] = x;
+      if (x && k === 'flap') stick.jump = true;
       stick.wake();
       if (x) take('press');
     };
     b.addEventListener('pointerdown', set(1));
-    for (const q of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(q, set(0));
+    for (const q of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(q, set(0));
+    b.addEventListener('touchend', set(0));
+    b.addEventListener('touchcancel', set(0));
     b.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   bird.onChange?.push((w) => {
@@ -464,6 +502,7 @@ export function ui(C) {
     } else if (w === 'leave') {
       stick.live = opening = false;
       stick.pad.flap = stick.pad.dive = 0;
+      stick.touch?.clear?.();
       held.clear();
       paintPad();
       body.remove('fly');

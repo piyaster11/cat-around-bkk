@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as E from '../engine.js';
 import { hooks } from '../hooks.js';
 import { roads, roadPoint } from '../props.js';
+import { top as coverTop, inside as coverInside } from '../cat/cover.js';
 const N = 512,
   TOP = 460,
   LOW = -10;
@@ -188,15 +189,17 @@ const at = (x, z) => {
     j = Math.floor((z - map.z + SPAN / 2) / s);
   return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i;
 };
-/** Height of whatever stands at a point; 0 outside the map */
+/** Height of whatever stands at a point; 0 outside the map. Malls the shadow pass misses still count. */
 export const top = (x, z) => {
-  if (!map.h) return 0;
+  const cover = coverTop(x, z);
+  if (!map.h) return cover;
   const k = at(x, z);
-  return k < 0 ? 0 : map.h[k];
+  return Math.max(k < 0 ? 0 : map.h[k], cover);
 };
 /** Is this point (with some room above and below) inside something? thin: the columns under a deck count too */
 export function hit(x, y, z, r = 1, thin = true) {
   if (y < r) return true;
+  if (coverInside(x, y, z, r)) return true;
   if (!map.h) return false;
   const k = at(x, z);
   if (k < 0) return false;

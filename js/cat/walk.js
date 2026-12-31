@@ -22,7 +22,7 @@ const RADIUS = 0.7;
 const STEP = 0.7;
 const WALK = 3.6;
 const RUN = 7.8;
-const JUMP = 5.6;
+const JUMP = 6.3;
 const GRAV = 16;
 
 const ground = (x, z) => max(0, solid.top(x, z));
@@ -57,6 +57,29 @@ export function findStreet(x, z) {
     }
   return [x, z];
 }
+/** A street spot with open sky and room for the camera behind her, facing yaw. */
+export function clearStand(x, z, yaw) {
+  const fits = (nx, nz) => {
+    if (!solid.ready || !outdoor(nx, nz)) return false;
+    const y = ground(nx, nz) + 1.7;
+    const cx = nx + sin(yaw) * 14,
+      cz = nz + cos(yaw) * 14;
+    if (solid.hit(cx, y + 2.4, cz, 0.7)) return false;
+    if (solid.free(cx, y + 2.2, cz, 0, 1, 0, 10, 0.45) < 6) return false;
+    // and a look toward the way she faces is not a wall
+    if (solid.free(nx, y + 1.2, nz, -sin(yaw), 0.15, -cos(yaw), 28, 0.5) < 10) return false;
+    return true;
+  };
+  if (fits(x, z)) return [x, z];
+  for (let r = 6; r <= 160; r += 6)
+    for (let i = 0; i < 24; i++) {
+      const a = (i * Math.PI) / 12,
+        nx = x + cos(a) * r,
+        nz = z + sin(a) * r;
+      if (fits(nx, nz)) return [nx, nz];
+    }
+  return findStreet(x, z);
+}
 
 export function start(p, yaw) {
   const [x, z] = findStreet(p.x, p.z);
@@ -77,7 +100,8 @@ export function place(x, z, yaw) {
 }
 
 /** hand: x strafe, y forward, flap jump, dive run, lookX camera */
-let snapped = false;
+let snapped = false,
+  jumpWait = 0;
 function tick(dt, hand, camYaw) {
   if (solid.ready && !snapped) {
     snapped = true;
@@ -98,42 +122,55 @@ function tick(dt, hand, camYaw) {
   const wish = run ? RUN : WALK;
   let fx = hand.y,
     sx = hand.x;
-  if (hand.auto && hypot(fx, sx) < 0.1) {
+  if (hand.auto && hypot(fx, sx) < 0.1 && !hand.turn) {
     fx = 1;
     sx = 0.18 * sin(W.p.x * 0.015 + W.p.z * 0.01);
   }
+  // left and right on the pad turn her; forward is the way the camera is looking, on this frame
+  if (hand.turn) W.yaw += hand.turn * 1.85 * dt;
   const moving = hypot(fx, sx) > 0.08;
+  const wishYaw = camYaw + atan2(sx, fx || 1e-6);
   if (moving) {
-    const yaw = camYaw + atan2(sx, fx);
-    let d = yaw - W.yaw;
+    let d = wishYaw - W.yaw;
     d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
-    W.yaw += d * (1 - Math.exp(-dt * 10));
+    W.yaw += d * (1 - Math.exp(-dt * (hand.turn ? 8 : 16)));
   }
   const speed = moving ? wish * min(1, hypot(fx, sx)) : 0;
-  const vx = -sin(W.yaw) * speed,
-    vz = -cos(W.yaw) * speed;
-  W.vel.x += (vx - W.vel.x) * (1 - Math.exp(-dt * 8));
-  W.vel.z += (vz - W.vel.z) * (1 - Math.exp(-dt * 8));
+  // answer at once, and stop on the frame the stick is released
+  const face = moving ? wishYaw : W.yaw;
+  W.vel.x = moving ? -sin(face) * speed : 0;
+  W.vel.z = moving ? -cos(face) * speed : 0;
 
-  if ((hand.flap > 0.5 || hand.jump) && W.grounded) {
+  if (hand.flap > 0.5 || hand.jump) jumpWait = 0.14;
+  else jumpWait = max(0, jumpWait - dt);
+  if (jumpWait > 0 && W.grounded) {
     W.vy = JUMP;
     W.grounded = false;
     W.jump = 1;
+    jumpWait = 0;
   }
   W.jump = max(0, W.jump - dt * 1.6);
 
   const feet = W.p.y - HIP;
   let nx = W.p.x + W.vel.x * dt,
     nz = W.p.z + W.vel.z * dt;
-  if (blocked(nx, W.p.z, feet, nx - W.p.x, 0)) {
-    nx = W.p.x;
-    W.vel.x = 0;
-    if (hand.auto) W.yaw += 0.55;
-  }
+  // slide along a wall instead of catching on it
   if (blocked(nx, nz, feet, nx - W.p.x, nz - W.p.z)) {
-    nz = W.p.z;
-    W.vel.z = 0;
-    if (hand.auto) W.yaw += 0.85;
+    const slideX = !blocked(nx, W.p.z, feet, nx - W.p.x, 0),
+      slideZ = !blocked(W.p.x, nz, feet, 0, nz - W.p.z);
+    if (slideX) {
+      nz = W.p.z;
+      W.vel.z = 0;
+    } else if (slideZ) {
+      nx = W.p.x;
+      W.vel.x = 0;
+    } else {
+      nx = W.p.x;
+      nz = W.p.z;
+      W.vel.x = 0;
+      W.vel.z = 0;
+    }
+    if (hand.auto) W.yaw += 0.55;
   }
   nx = cl(nx, EDGE.west, EDGE.east);
   nz = cl(nz, EDGE.north, EDGE.south);

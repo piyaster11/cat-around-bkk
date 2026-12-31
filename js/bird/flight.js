@@ -238,7 +238,10 @@ function tick(dt, hand) {
 
   // ---- turning and pitching ----
   const agile = 0.55 + 0.45 * ss(5, 13, S.v);
-  br += ((bankT + roll * 0.22 - S.bank) * 26 * agile - br * 8.2) * dt;
+  // let go of the stick and she levels out, instead of holding a wild bank
+  if (!S.auto && abs(x) < 0.06) bankT *= exp(-dt * 14);
+  bankT = cl(bankT, -0.85, 0.85);
+  br += ((bankT + roll * 0.16 - S.bank) * 22 * agile - br * 9.2) * dt;
   S.bank += br * dt;
   if (S.v < 9.5) gamT -= (9.5 - S.v) * 0.2 * (1 - 0.35 * S.beat); // too slow: the nose drops, however hard it pushes
   gr += ((gamT - S.gam) * 13 * agile - gr * 6.4) * dt;
@@ -284,6 +287,12 @@ function tick(dt, hand) {
   if (p.y < 1.1) {
     p.y = 1.1;
     S.gam = max(S.gam, 0.05);
+  }
+  const deck = solid.top(p.x, p.z);
+  if (S.mode !== 'land' && Number.isFinite(deck) && p.y < deck + 1.7) {
+    p.y = deck + 1.7;
+    S.gam = max(S.gam, 0.06);
+    S.vel.y = max(S.vel.y, 0);
   }
   S.ruffle *= exp(-dt * 2.2);
 

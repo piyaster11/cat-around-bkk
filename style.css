@@ -596,6 +596,15 @@ dialog :focus-visible {
   #quest {
     font-size: 13px;
   }
+  #where {
+    font-size: 26px;
+    max-width: calc(100% - 96px);
+  }
+  #whereTh {
+    display: block;
+    margin: 2px 0 0;
+    white-space: normal;
+  }
   #find {
     left: var(--edge);
     width: auto;
@@ -790,6 +799,10 @@ dialog :focus-visible {
     right: max(var(--edge), env(safe-area-inset-right));
     bottom: max(188px, calc(env(safe-area-inset-bottom) + 180px));
     gap: 14px;
+  }
+  /* the pad sits on the dock in portrait, so the landmarks and Walk stay tappable above it */
+  .play #dock {
+    padding-bottom: max(196px, calc(env(safe-area-inset-bottom) + 184px));
   }
   .play #hint,
   .fly #hint {
