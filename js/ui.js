@@ -392,7 +392,7 @@ export function ui(C) {
   const tellHow = () => {
     if (told) return hint('');
     told = true;
-    hint(HOW, 8);
+    hint(HOW, 4);
   };
   // a caption for what is underneath, now and then
   let lastPlace = '',
@@ -670,7 +670,7 @@ export function ui(C) {
   const begin = () => {
     begun = true;
     seen = performance.now();
-    if (opening) hint(coarse ? 'Drag to walk. Fly button to take off.' : 'WASD to walk, F to fly, Esc for the map.', 9);
+    if (opening) hint(coarse ? 'Drag to walk. Fly button to take off.' : 'WASD to walk, F to fly, Esc for the map.', 4.5);
     else if (!bird.exploring?.())
       hint(
         coarse

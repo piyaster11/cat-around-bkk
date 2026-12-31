@@ -75,18 +75,22 @@ function follow(dt, snap) {
     settings.zoom *
     (c.aspect < 0.8 ? 1.15 : 1);
   cam.dist += (want - cam.dist) * k(1.9);
-  cam.low += ((film ? 0.17 : 0.22) - sat * 0.07 - cam.low) * k(1.2);
+  cam.low += ((film ? 0.2 : 0.3) - sat * 0.07 - cam.low) * k(1.2);
   const yaw = cam.yaw + cam.orbit,
-    // low enough behind it to have the skyline in the upper third and the tuk-tuk against the city, not against the ground
-    pit = cl(cam.low + cam.tilt - cam.pit * 0.9, -0.5, 1.2);
+    // low enough behind it to have the skyline in the upper third and the cat against the city, not against the ground
+    pit = cl(cam.low + cam.tilt - cam.pit * 0.9, -0.5, 1.2),
+    // a little off the tail, so the flying cat, cape and tail read instead of stacking into one shape
+    view = yaw + 0.46;
   // from there back to the camera; stop short of a wall
-  v.set(sin(yaw) * cos(pit), sin(pit), cos(yaw) * cos(pit));
+  v.set(sin(view) * cos(pit), sin(pit), cos(view) * cos(pit));
   P.copy(S.p);
   P.y += 0.75 + 0.1 * sat;
   const open = solid.free(P.x, P.y, P.z, v.x, v.y, v.z, cam.dist + 1.6, 0.4),
     fit = cl((open - 0.4) / cam.dist, 0.35, 1);
   cam.room += (fit - cam.room) * (fit < cam.room ? k(16) : k(1.6));
   c.position.copy(P).addScaledVector(v, cam.dist * cam.room);
+  // look down a little so the flying cat, cape and tail read against the city
+  c.position.y += 2.2;
   // a wall behind the cat: climb the camera so the street stays in view
   if (cam.room < 0.72) c.position.y = max(c.position.y, P.y + 5.5 + (0.72 - cam.room) * 10);
   // rough air shakes the hand that holds it
@@ -96,9 +100,9 @@ function follow(dt, snap) {
     c.position.y += s * (sin(cam.t * 8.7 + 1) + sin(cam.t * 13.1)) * 0.5;
   }
   c.position.y = max(c.position.y, 0.9);
-  // look past it, further ahead the faster it goes
+  // look past it, further ahead the faster it goes. Aim along the flight, not the offset camera.
   const ahead = mix(5, 10, speed) * (1 - sat * 0.95);
-  w.copy(P).addScaledVector(v, -ahead);
+  w.set(P.x - sin(yaw) * ahead * cos(pit), P.y, P.z - cos(yaw) * ahead * cos(pit));
   w.y += mix(1, 0.1, sat) + 0.35 * cam.pit * ahead;
   cam.look.copy(w);
   c.up.set(0, 1, 0);
@@ -194,8 +198,7 @@ export function enter({ auto = false, fresh = false, fly: wantFly = false } = {}
 }
 function skyAbove(x, z) {
   let top = max(solid.top(x, z), 0);
-  for (let dx = -28; dx <= 28; dx += 14)
-    for (let dz = -28; dz <= 28; dz += 14) top = max(top, solid.top(x + dx, z + dz), 0);
+  for (let dx = -28; dx <= 28; dx += 14) for (let dz = -28; dz <= 28; dz += 14) top = max(top, solid.top(x + dx, z + dz), 0);
   let y = max(top + 24, 54);
   for (let i = 0; i < 24 && solid.hit(x, y, z, 3.2); i++) y += 4;
   return y;
@@ -267,27 +270,29 @@ function followWalk(dt, snap) {
   cam.orbit += wrap(hand.lookX - cam.orbit) * k(2.8);
   cam.tilt += (hand.lookY - cam.tilt) * k(2.6);
   cam.yaw += wrap(S.yaw - cam.yaw) * k(3.4);
-  const want = (c.aspect < 0.8 ? 13.5 : 11.5) * settings.zoom;
+  const want = (c.aspect < 0.8 ? 16.5 : 17.5) * settings.zoom;
   cam.dist += (want - cam.dist) * k(2.2);
   const yaw = cam.yaw + cam.orbit,
-    pit = cl(0.32 + cam.tilt, 0.08, 0.95);
+    pit = cl(0.26 + cam.tilt, 0.1, 0.9);
   v.set(sin(yaw) * cos(pit), sin(pit), cos(yaw) * cos(pit));
   P.copy(S.p);
-  P.y += 0.35;
+  P.y += 0.2;
   const open = solid.free(P.x, P.y, P.z, v.x, v.y, v.z, cam.dist + 1.2, 0.45),
-    fit = cl((open - 0.45) / cam.dist, 0.55, 1);
+    fit = cl((open - 0.45) / cam.dist, 0.72, 1);
   cam.room += (fit - cam.room) * (fit < cam.room ? k(18) : k(1.8));
   c.position.copy(P).addScaledVector(v, cam.dist * cam.room);
-  c.position.y = max(c.position.y, P.y + 2.4);
+  // keep the camera back even beside a wall, by lifting it rather than crowding the cat
+  if (cam.room < 0.92) c.position.y = max(c.position.y, P.y + 3.2 + (0.92 - cam.room) * 8);
+  c.position.y = max(c.position.y, P.y + 2.6);
   w.copy(S.p);
-  w.x -= sin(S.yaw) * 2.4;
-  w.z -= cos(S.yaw) * 2.4;
-  w.y += 0.15;
+  w.x -= sin(S.yaw) * 5.5;
+  w.z -= cos(S.yaw) * 5.5;
+  w.y += 0.7;
   cam.look.copy(w);
   c.up.set(0, 1, 0);
   c.lookAt(w);
   cam.roll += (0 - cam.roll) * k(4);
-  cam.fov += ((c.aspect < 0.8 ? 62 : 54) - cam.fov) * k(2);
+  cam.fov += ((c.aspect < 0.8 ? 58 : 50) - cam.fov) * k(2);
   c.fov = cam.fov;
 }
 function pilot(dt) {
