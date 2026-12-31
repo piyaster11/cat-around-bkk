@@ -138,6 +138,16 @@ export function ui(C) {
     wake();
   };
   $('hide').onclick = () => strip(true);
+  const fw = mods.fireworks;
+  const paintFw = () => $('fw')?.setAttribute('aria-pressed', String(!!fw?.showing?.()));
+  if ($('fw') && fw?.set) {
+    paintFw();
+    $('fw').onclick = () => {
+      fw.set(!fw.showing());
+      paintFw();
+      $('fw').blur();
+    };
+  } else if ($('fw')) $('fw').hidden = true;
 
   // ---- what the header says ----
   const say = (n, t, f) => {
@@ -792,6 +802,29 @@ export function ui(C) {
       say(CITY.name, CITY.local, '');
     }
     if ((up ? named : names) && (up || !resting)) labels();
+    cheers();
+  };
+  const cheerAt = [
+    { id: 'cw-countdown', x: 900, y: 128, z: -210 },
+    { id: 'icon-countdown', x: -1968, y: 118, z: 2008 },
+  ];
+  const cheerEls = [...document.querySelectorAll('#cheers p')];
+  const cheers = () => {
+    const show = fw?.showing?.() && !bare;
+    for (const el of cheerEls) {
+      const s = cheerAt.find((q) => q.id === el.dataset.site);
+      if (!show || !s) {
+        el.hidden = true;
+        continue;
+      }
+      v.set(s.x, s.y, s.z).project(E.camera);
+      const x = (v.x * 0.5 + 0.5) * innerWidth;
+      const y = (0.5 - v.y * 0.5) * innerHeight;
+      const dist = Math.hypot(s.x - E.camera.position.x, s.z - E.camera.position.z);
+      const on = dist < 320 && v.z < 1 && v.z > 0 && x > 24 && x < innerWidth - 24 && y > 28 && y < innerHeight - 36;
+      el.hidden = !on;
+      if (on) el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%, -120%)`;
+    }
   };
   return { step, begin };
 }

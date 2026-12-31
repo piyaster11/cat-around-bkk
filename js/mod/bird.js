@@ -14,6 +14,7 @@ import * as draw from '../bird/draw.js';
 import * as walk from '../cat/walk.js';
 import { START } from '../place.js';
 import { CITY } from '../city.js';
+import * as fireworks from './fireworks.js';
 const { sin, cos, max, min, abs, exp, PI, hypot, atan2, asin } = Math,
   V3 = THREE.Vector3,
   cl = (x, a, b) => max(a, min(b, x)),
@@ -104,6 +105,13 @@ function follow(dt, snap) {
   const ahead = mix(5, 10, speed) * (1 - sat * 0.95);
   w.set(P.x - sin(yaw) * ahead * cos(pit), P.y, P.z - cos(yaw) * ahead * cos(pit));
   w.y += mix(1, 0.1, sat) + 0.35 * cam.pit * ahead;
+  // near a countdown the camera lifts toward the bursts, unless the visitor is looking around
+  const show = fireworks.aim?.(S.p);
+  if (show && abs(hand.lookY) < 0.14 && abs(hand.lookX) < 0.22) {
+    w.x += (show.x - w.x) * show.k * 0.72;
+    w.z += (show.z - w.z) * show.k * 0.72;
+    w.y += (P.y + 34 - w.y) * show.k * 0.85;
+  }
   cam.look.copy(w);
   c.up.set(0, 1, 0);
   c.lookAt(w);
@@ -288,6 +296,12 @@ function followWalk(dt, snap) {
   w.x -= sin(S.yaw) * 5.5;
   w.z -= cos(S.yaw) * 5.5;
   w.y += 0.7;
+  const show = fireworks.aim?.(S.p);
+  if (show && abs(hand.lookY) < 0.14 && abs(hand.lookX) < 0.22) {
+    w.x += (show.x - w.x) * show.k * 0.55;
+    w.z += (show.z - w.z) * show.k * 0.55;
+    w.y += (S.p.y + 28 - w.y) * show.k * 0.8;
+  }
   cam.look.copy(w);
   c.up.set(0, 1, 0);
   c.lookAt(w);

@@ -132,6 +132,8 @@ export const CITY = {
     ['asok', 'Asok', 'อโศก', 3255, -862, 58, 392, -31, 12, 19.2, 'Sukhumvit meets Ratchadaphisek under the Skytrain.', 60, 'rain'],
     ['lumphini', 'Lumphini Park', 'สวนลุมพินี', 1200, -1730, 10, 1100, 160, 20, 17.2, 'Bangkok’s first public park, ringed by towers.', 30],
     ['iconsiam', 'ICONSIAM', 'ไอคอนสยาม', -2160, -1950, 130, 760, 118, 7, 18.35, 'Riverside mall beside the 318-metre Magnolias tower.', 324],
+    ['cw-countdown', 'CentralWorld Countdown', 'เคานต์ดาวน์เซ็นทรัลเวิลด์', 1080, 10, 90, 420, 44, 8, 23.85, 'New Year fireworks over CentralWorld and Ratchaprasong.', 120, 'clear'],
+    ['icon-countdown', 'ICONSIAM Countdown', 'เคานต์ดาวน์ไอคอนสยาม', -1780, -2060, 80, 520, 78, 6, 23.85, 'New Year fireworks over the river in front of ICONSIAM.', 140, 'clear'],
     ['victory', 'Victory Monument', 'อนุสาวรีย์ชัยสมรภูมิ', 806, 2260, 16, 300, 15, 22, 18.6, 'An obelisk of five bayonets in the middle of a great roundabout.', 54],
     ['ananta', 'Ananta Samakhom', 'พระที่นั่งอนันตสมาคม', -1923, 2990, 20, 260, 200, 16, 8.2, 'A marble throne hall in Italian Renaissance style.', 58],
     ['chatuchak', 'Chatuchak Market', 'ตลาดนัดจตุจักร', 2102, 6132, 6, 560, 10, 32, 10.5, 'A weekend market of thousands of stalls.', 20],

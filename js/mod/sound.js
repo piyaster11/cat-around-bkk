@@ -337,6 +337,28 @@ function side(x, z) {
     dz = z - m[14];
   return cl(((dx * m[0] + dz * m[2]) / (hypot(dx, dz) || 1)) * 0.8, -0.8, 0.8);
 }
+/** A soft firework boom. Silent until the visitor has turned the sound on. */
+export function boom(dist = 800, at) {
+  if (!playing) return;
+  const t = ctx.currentTime + min(1.6, dist / 340);
+  const near = exp(-dist / 1400);
+  const out = gain(1, pan(at ? side(at.x, at.z) * 0.7 : 0, master));
+  const o = ctx.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(78, t);
+  o.frequency.exponentialRampToValueAtTime(36, t + 0.28);
+  const g = gain(0, out);
+  o.connect(g);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.22 * near, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+  o.start(t);
+  o.stop(t + 0.45);
+  const n = gain(0, filt('lowpass', 900, 0.6, out));
+  burst(noise.brown, t, 0.35, n);
+  n.gain.setValueAtTime(0.16 * near, t);
+  n.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+}
 export function thunder(dist = 1500, power = 0.6, wait = 0, at) {
   if (!playing) return;
   probe.claps++;
