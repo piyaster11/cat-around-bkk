@@ -11,9 +11,10 @@ export function dress(html, city) {
     .replace(/<title>.*?<\/title>/, () => `<title>${text(city.title || city.name)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, a) => a + text(about))
     .replace(/(<(\w+)[^>]* data-city="(\w+)"[^>]*>)[^<]*(<\/\2>)/g, (_, a, tag, key, b) => a + text(city[key]) + b)
-    .replaceAll('3D view of Bangkok', () => `3D view of ${text(city.name)}`)
-    .replaceAll('Find a place in Bangkok', () => `Find a place in ${text(city.name)}`);
+    .replaceAll('3D view of Bangkok', () => `3D view of Bangkok`)
+    .replaceAll('Find a place in Bangkok', () => `Find a place in Bangkok`);
   if (!city.cover) html = html.replace(/<link rel="preload" as="image"[^>]*>\n?/, '').replace(/<img src="load\.jpg"[^>]*>/, '');
   else html = html.replaceAll('"load.jpg"', () => `"${text(city.cover)}"`);
+  if (city.share) html = html.replaceAll('share.jpg', () => text(city.share));
   return html;
 }

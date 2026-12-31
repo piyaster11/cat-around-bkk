@@ -302,8 +302,8 @@ function tick(dt, hand) {
 }
 // One step through the air. Whatever is solid is never entered: it keeps the part of its motion that leads along
 // the wall, turns to follow it, and is carried up over a ledge that is within reach.
-const SIZE = 1.05,
-  ROUND = Array.from({ length: 6 }, (_, i) => [1.6 * cos((i * PI) / 3), 1.6 * sin((i * PI) / 3)]), // room for its length
+const SIZE = 2.3,
+  ROUND = Array.from({ length: 6 }, (_, i) => [2.4 * cos((i * PI) / 3), 2.4 * sin((i * PI) / 3)]), // room for the cat's length
   CIRCLE = Array.from({ length: 24 }, (_, i) => [cos((i * PI) / 12), sin((i * PI) / 12)]);
 function move(dt) {
   const p = S.p,

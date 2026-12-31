@@ -1,25 +1,5 @@
-// The files in data/ are nine tenths of a visit. On HOME they come from FAR, a second host that does not count traffic (wrangler.jsonc),
-// and from the page's own host whenever that one is slow to answer or fails. Anywhere else there is only the page's own host.
-const HOME = 'flyaroundbkk.vercel.app',
-  FAR = 'https://flyaroundbkk.pk-code-pk.workers.dev/';
-let far = globalThis.location?.hostname === HOME ? FAR : '',
-  misses = 0;
+// City files live next to the page. GitHub Pages serves them under /cat-around-bkk/; nothing is fetched from another host.
 export async function grab(url, how) {
-  const file = far && /(?:^|\/)data\/([\w.-]+)$/.exec(url)?.[1];
-  if (file) {
-    const stop = new AbortController(),
-      late = setTimeout(() => stop.abort(), 8000);
-    try {
-      const r = await fetch(far + file, { ...how, signal: stop.signal });
-      if (r.ok) return r;
-    } catch {
-      // the page's own host has it too
-    } finally {
-      clearTimeout(late);
-    }
-    misses += stop.signal.aborted ? 2 : 1;
-    if (misses > 2) far = '';
-  }
   return fetch(url, how);
 }
 // Data tiles are 8-bit greyscale PNGs used as compressed byte containers (like terrain tiles): decode without a canvas so every byte is exact.

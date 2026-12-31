@@ -63,6 +63,12 @@ if (city.cover) {
   const near = path.join(path.dirname(cityFile), city.cover); // next to the city's own file, or in the repository
   fs.copyFileSync(fs.existsSync(near) ? near : path.join(root, city.cover), path.join(out, city.cover));
 }
+if (city.share && city.share !== city.cover) {
+  const near = path.join(path.dirname(cityFile), city.share);
+  const src = fs.existsSync(near) ? near : path.join(root, city.share);
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(out, city.share));
+}
+fs.writeFileSync(path.join(out, '.nojekyll'), '');
 if (o.link) fs.symlinkSync(data, path.join(out, 'data'), 'junction');
 else {
   fs.cpSync(data, path.join(out, 'data'), { recursive: true, dereference: true });

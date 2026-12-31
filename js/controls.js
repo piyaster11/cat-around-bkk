@@ -303,7 +303,7 @@ export class Stick {
     addEventListener('keydown', (e) => {
       if (!this.live || /INPUT|TEXTAREA|SELECT|DIALOG/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
-      if (!/^([wasde ]|arrow\w+)$/.test(k)) return;
+      if (!/^([wasde ]|shift|arrow\w+)$/.test(k)) return;
       if (k === ' ' && e.target.tagName === 'BUTTON') return;
       if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
       if (k === 'e') this.want = !e.repeat;
